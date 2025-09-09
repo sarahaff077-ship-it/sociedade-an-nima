@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Desafios da Sociedade Anônima — Jogo Interativo</title>
+<style>
+:root{
+  --bg:#1e293b;
+  --card:#334155;
+  --accent:#38bdf8;
+  --correct:#22c55e;
+  --wrong:#ef4444;
+  --text:#f1f5f9;
+}
+body{
+  margin:0;
+  min-height:100vh;
+  background:linear-gradient(180deg,#0f172a,#1e293b);
+  font-family:Arial,sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+  color:var(--text);
+}
+.app{
+  width:100%;
+  max-width:800px;
+  background:linear-gradient(180deg,rgba(255,255,255,0.05),transparent);
+  border-radius:15px;
+  padding:20px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.5);
+}
+header{text-align:center;}
+h1{margin:0;font-size:24px;color:var(--accent);}
+p.lead{font-size:14px;color:#cbd5e1;}
+.card{
+  background:var(--card);
+  border-radius:12px;
+  padding:20px;
+  margin-top:20px;
+  text-align:center;
+  min-height:220px;
+  position:relative;
+  transition: transform 0.3s ease;
+}
+.card:hover{transform:scale(1.02);}
+.texto{font-size:16px;margin:15px 0;line-height:1.5;}
+.resposta{display:none;margin-top:12px;font-size:15px;background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:15px;}
+button{
+  padding:10px 16px;
+  border:none;
+  border-radius:8px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+button:hover{opacity:0.85;}
+.primary{background:var(--accent);color:#04263a;}
+.correct{background:var(--correct);color:#fff;}
+.wrong{background:var(--wrong);color:#fff;}
+.status-bar{
+  display:flex;
+  justify-content:space-between;
+  margin-top:10px;
+  font-size:14px;
+}
+.timer{font-weight:700;}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>Desafios da Sociedade Anônima — Jogo</h1>
+<p class="lead">Responda as cartas de Direito Empresarial IV antes que o tempo acabe!</p>
+</header>
+
+<div class="card" id="cardArea">
+  <div class="texto" id="cardText">Clique em "Sortear Carta" para começar.</div>
+  <div class="resposta" id="cardAnswer"></div>
+</div>
+
+<div class="controls">
+  <button id="drawBtn" class="primary">Sortear Carta</button>
+  <button id="showAnswer">Mostrar Resposta</button>
+  <button id="correctBtn" class="correct">Acertou</button>
+  <button id="wrongBtn" class="wrong">Errou</button>
+</div>
+
+<div class="status-bar">
+  <div>Pontuação: <span id="score">0</span></div>
+  <div>Tempo: <span class="timer" id="timer">30</span>s</div>
+  <div>Cartas restantes: <span id="remaining">0</span></div>
+</div>
+</div>
+
+<script>
+const cards = [
+  {text:"Explique a diferença entre companhia aberta e fechada.", answer:"Companhia aberta oferece ações ao público e tem valores negociados no mercado; companhia fechada tem ações restritas a sócios/acionistas e não negocia em bolsa."},
+  {text:"Sua empresa quer abrir capital. Quais formalidades são necessárias?", answer:"Planejamento societário, escolha do tipo de oferta, elaboração de prospecto, registro na CVM, assembleias, alteração do estatuto, arquivamento na Junta Comercial."},
+  {text:"Diferencie subscrição pública de subscrição particular.", answer:"Subscrição pública é oferta de ações ao público geral (regulada pela CVM); subscrição particular é restrita a investidores específicos."},
+  {text:"O que é capital autorizado?", answer:"Limite máximo de capital que a companhia pode realizar sem alterar o estatuto."},
+  {text:"Cite duas espécies de debêntures.", answer:"Debêntures conversíveis, simples, permutáveis, com garantias reais ou quirografárias."}
+];
+
+let deck = [...cards];
+let currentCard = null;
+let score = 0;
+let timer;
+let timeLeft = 30;
+
+const cardText = document.getElementById('cardText');
+const cardAnswer = document.getElementById('cardAnswer');
+const drawBtn = document.getElementById('drawBtn');
+const showAnswer = document.getElementById('showAnswer');
+const correctBtn = document.getElementById('correctBtn');
+const wrongBtn = document.getElementById('wrongBtn');
+const scoreEl = document.getElementById('score');
+const timerEl = document.getElementById('timer');
+const remainingEl = document.getElementById('remaining');
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft = 30;
+  timerEl.textContent = timeLeft;
+  timer = setInterval(()=>{
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if(timeLeft<=0){
+      clearInterval(timer);
+      alert("Tempo esgotado!");
+      nextCard();
+    }
+  },1000);
+}
+
+function renderCard(card){
+  cardText.textContent = card.text;
+  cardAnswer.textContent = card.answer;
+  cardAnswer.style.display='none';
+  startTimer();
+}
+
+function nextCard(){
+  if(deck.length===0){
+    alert("Fim do baralho!");
+    cardText.textContent="Jogo finalizado!";
+    cardAnswer.style.display='none';
+    timerEl.textContent='0';
+    return;
+  }
+  const randomIndex = Math.floor(Math.random() * deck.length);
+  currentCard = deck.splice(randomIndex,1)[0];
+  renderCard(currentCard);
+  updateRemaining();
+}
+
+function updateRemaining(){
+  remainingEl.textContent = deck.length;
+}
+
+drawBtn.addEventListener('click', nextCard);
+showAnswer.addEventListener('click', ()=>cardAnswer.style.display=(cardAnswer.style.display==='none')?'block':'none');
+correctBtn.addEventListener('click', ()=>{
+  score++;
+  scoreEl.textContent = score;
+  nextCard();
+});
+wrongBtn.addEventListener('click', nextCard);
+
+updateRemaining();
+</script>
+</body>
+</html>
